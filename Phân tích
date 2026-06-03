@@ -1,0 +1,41 @@
+JWT hoạt động theo nguyên tắc:
+Tạo token (Sign) bằng một Secret Key.
+Xác minh token (Verify) bằng chính Secret Key đó.
+Trong đoạn code: Key key = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+key được dùng để ký JWT: .signWith(key, SignatureAlgorithm.HS256)
+Nhưng khi xác thực lại dùng:
+
+Key differentKey = Keys.secretKeyFor(SignatureAlgorithm.HS256);
+Jwts.parserBuilder().setSigningKey(differentKey).build().parseClaimsJws(jwtToken);
+
+Vấn đề là: Keys.secretKeyFor(SignatureAlgorithm.HS256) mỗi lần gọi sẽ sinh ra một Secret Key hoàn toàn mới.
+
+Ví dụ:
+key          = abc123xyz
+differentKey = pqr789mno
+
+JWT được ký bằng abc123xyz nhưng lại xác thực bằng pqr789mno
+Do chữ ký số (Signature) không khớp nên JJWT sẽ ném ra SignatureException
+hoặc JWT signature does not match locally computed signature
+
+Liên hệ với quy trình JWT thực tế
+Bước tạo token
+Server:
+Header
+Payload
+Secret Key
+    ↓
+Signature
+    ↓
+JWT
+
+Bước xác thực token
+Client gửi JWT:
+JWT
+Secret Key
+    ↓
+Tính lại Signature
+Nếu: Signature trong JWT = Signature vừa tính
+→ Token hợp lệ.
+Ngược lại: Signature trong JWT ≠ Signature vừa tính
+→ Token bị giả mạo hoặc dùng sai Secret Key.
